@@ -1,0 +1,27 @@
+{
+  "name": "quickcart-fullstack",
+  "version": "1.0.0",
+  "description": "QuickCart — independent grocery ecommerce. Shop smarter. Spend better.",
+  "scripts": {
+    "dev": "concurrently \"npm run server:dev\" \"npm run client\"",
+    "server": "npm run start --prefix server",
+    "server:dev": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "client:build": "npm run build --prefix client",
+    "seed": "npm run seed --prefix server",
+    "db:check": "npm run db:check --prefix server"
+  },
+  "keywords": [
+    "blinkit",
+    "grocery",
+    "quickcart",
+    "react",
+    "express",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}
