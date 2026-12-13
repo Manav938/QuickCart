@@ -73,6 +73,18 @@ export function createApp() {
   app.use('/api/delivery', deliveryRoutes);
   app.use('/api/admin', adminRoutes);
 
+  const clientDist = path.resolve(__dirname, '../../client/dist');
+
+  app.use(express.static(clientDist));
+
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+
   app.use(notFound);
   app.use(errorHandler);
 
