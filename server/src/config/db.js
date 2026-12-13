@@ -28,39 +28,48 @@ function localMongoHelp() {
   ].join('\n');
 }
 
-function assertLocalUri(uri) {
-  let parsed;
-  try {
-    parsed = new URL(uri);
-  } catch {
-    throw new Error(`MONGODB_URI is not a valid MongoDB URL: ${uri}`);
+function validateMongoUri(uri) {
+  if (typeof uri !== 'string' || (!uri.startsWith('mongodb://') && !uri.startsWith('mongodb+srv://'))) {
+    throw new Error('MONGODB_URI must be a valid mongodb:// or mongodb+srv:// connection string.');
   }
 
-  const isLocalHost = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
-  const isStandardProtocol = parsed.protocol === 'mongodb:';
-  if (!isStandardProtocol || !isLocalHost || /mongodb\.net|atlas/i.test(uri)) {
-    throw new Error(
-      'Refusing a remote or cloud MongoDB connection. Set MONGODB_URI=mongodb://127.0.0.1:27017/quickcart'
-    );
+  let isLocal = false;
+  try {
+    const parsed = new URL(uri);
+    isLocal =
+      parsed.protocol === 'mongodb:' &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+  } catch {
+    isLocal = false;
   }
+
+  return { isLocal };
 }
 
 export async function connectDB() {
   const uri = process.env.MONGODB_URI || DEFAULT_URI;
 
+  let isLocal = process.env.NODE_ENV !== 'production';
   try {
-    assertLocalUri(uri);
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 4000 });
-    connectionMode = 'local';
+    ({ isLocal } = validateMongoUri(uri));
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: isLocal ? 4000 : 10000 });
+    connectionMode = isLocal ? 'local' : 'atlas';
     const dbName = mongoose.connection.name;
-    console.log(`[db] Connected to local MongoDB database "${dbName}" (${mongoose.connection.host}:${mongoose.connection.port})`);
+    const hostInfo = mongoose.connection.port
+      ? `${mongoose.connection.host}:${mongoose.connection.port}`
+      : mongoose.connection.host;
+    console.log(`[db] Connected to ${isLocal ? 'local' : 'MongoDB Atlas'} database "${dbName}" (${hostInfo})`);
     return { mode: connectionMode, uri, dbName };
   } catch (err) {
     connectionMode = 'unconnected';
-    console.error('[db] Local MongoDB connection failed.');
+    console.error(`[db] ${isLocal ? 'Local ' : ''}MongoDB connection failed.`);
     console.error(`[db] ${err.message}`);
-    console.error(localMongoHelp());
-    const wrapped = new Error(`Local MongoDB is unavailable. The API will not start. ${err.message}`);
+    if (isLocal) {
+      console.error(localMongoHelp());
+    }
+    const wrapped = new Error(
+      `${isLocal ? 'Local MongoDB' : 'MongoDB'} is unavailable. The API will not start. ${err.message}`
+    );
     wrapped.cause = err;
     throw wrapped;
   }
@@ -69,7 +78,7 @@ export async function connectDB() {
 export async function disconnectDB() {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
-    console.log('[db] Disconnected from local MongoDB.');
+    console.log('[db] Disconnected from MongoDB.');
   }
   connectionMode = 'unconnected';
 }
