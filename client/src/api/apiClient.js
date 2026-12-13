@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const TOKEN_KEY = 'quickcart_token';
 
@@ -12,7 +12,8 @@ export function setToken(token) {
 }
 
 export function apiOrigin() {
-  return BASE.replace(/\/api\/?$/, '');
+  const origin = BASE.replace(/\/api\/?$/, '');
+  return origin || (typeof window !== 'undefined' ? window.location.origin : '');
 }
 
 export async function api(path, { method = 'GET', body, auth = true } = {}) {
